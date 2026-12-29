@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAGE SMASH 3D — Daily Annoyance Stress Buster</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+        "cannon-es": "https://unpkg.com/cannon-es@0.20.0/dist/cannon-es.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="rage-vignette"></div>
+  <div id="screen-crack" class="hidden"></div>
+  <div id="combo-popup" class="hidden"></div>
+  <div id="achievement-toast" class="hidden"></div>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Top HUD -->
+  <header class="hud-top">
+    <div class="brand">
+      <span class="badge">3D STRESS BUSTER</span>
+      <h1>RAGE SMASH <span class="accent">3D</span></h1>
+    </div>
+
+    <div class="rage-meter-box">
+      <div class="rage-label-row">
+        <span id="mood-text">😡 RAGE LEVEL</span>
+        <span id="rage-percent">100%</span>
+      </div>
+      <div class="rage-bar-bg">
+        <div id="rage-bar-fill"></div>
+      </div>
+    </div>
+
+    <div class="stats-box">
+      <div class="stat">
+        <span class="stat-label">SMASHED</span>
+        <span id="smash-count" class="stat-val">0</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">BEST 30s</span>
+        <span id="best-score" class="stat-val">0</span>
+      </div>
+      <button id="btn-challenge" class="btn-primary" title="30s Speed Smash">⏱️ 30s Rush</button>
+      <button id="btn-badges" class="btn-secondary" title="View Achievements">🏆</button>
+      <button id="btn-snap" class="btn-secondary" title="Save Screenshot">📸</button>
+      <button id="btn-record" class="btn-secondary" title="Record 5s Clip">🎥</button>
+      <button id="btn-reset" class="btn-secondary" title="Respawn Room (R)">↻ Reset</button>
+    </div>
+  </header>
+
+  <!-- Left Panel: Scenarios & Custom Target -->
+  <aside class="panel-left">
+    <div class="panel-section">
+      <h3>1. Choose Frustration</h3>
+      <div class="scenario-list">
+        <button class="scenario-btn active" data-scene="office">💻 Office Meltdown</button>
+        <button class="scenario-btn" data-scene="traffic">🚗 Traffic Jam</button>
+        <button class="scenario-btn" data-scene="exam">⏰ Deadline / Exam</button>
+        <button class="scenario-btn" data-scene="boss">👾 Mega Printer Boss</button>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <h3>2. Custom Target (Text / Photo)</h3>
+      <div class="custom-target-row">
+        <input id="target-input" type="text" maxlength="16" placeholder="e.g. Monday, Bug..." value="MONDAY" />
+        <button id="btn-set-target" class="btn-primary">Apply</button>
+      </div>
+      <div class="photo-upload-row">
+        <label for="target-photo-input" class="btn-secondary upload-label">🖼️ Upload Photo</label>
+        <input id="target-photo-input" type="file" accept="image/*" class="hidden" />
+        <button id="btn-clear-photo" class="btn-secondary hidden" title="Back to Text">✕</button>
+      </div>
+      <div class="photo-upload-row">
+        <button id="btn-rec-voice" class="btn-secondary upload-label">🗣️ Record Smash Voice (3s)</button>
+      </div>
+      <div class="photo-upload-row">
+        <label for="bgm-input" class="btn-secondary upload-label">🎧 Upload MP3 Song</label>
+        <input id="bgm-input" type="file" accept="audio/*" class="hidden" />
+      </div>
+      <p class="hint">Put any text or meme photo on the giant 3D Target!</p>
+    </div>
+
+    <div class="panel-section">
+      <h3>3. Room Theme</h3>
+      <div class="theme-row">
+        <button class="theme-btn active" data-theme="dark">🌑 Rage</button>
+        <button class="theme-btn" data-theme="neon">🌆 Neon</button>
+        <button class="theme-btn" data-theme="sunset">🌅 Sunset</button>
+      </div>
+    </div>
+
+    <div class="panel-section controls-info">
+      <h3>Controls</h3>
+      <ul>
+        <li><b>Left Click:</b> Use Weapon / Smash</li>
+        <li><b>Right Drag:</b> Rotate Camera</li>
+        <li><b>Scroll:</b> Zoom In / Out</li>
+        <li><b>1 - 9:</b> Switch Weapons</li>
+        <li><b>Spacebar:</b> Sonic Shockwave</li>
+        <li><b>E / L:</b> Earthquake / Storm</li>
+        <li><b>M:</b> Rage / Lo-Fi Music</li>
+        <li><b>T:</b> Slow-Mo Bullet Time</li>
+        <li><b>G:</b> Toggle Anti-Gravity</li>
+        <li><b>R:</b> Reset Room</li>
+      </ul>
+    </div>
+  </aside>
+
+  <!-- Bottom Weapon Dock -->
+  <footer class="weapon-dock">
+    <button class="weapon-btn active" data-weapon="hammer">
+      <span class="w-icon">🔨</span>
+      <span class="w-name">Mega Hammer</span>
+      <span class="w-key">1</span>
+    </button>
+    <button class="weapon-btn" data-weapon="blackhole">
+      <span class="w-icon">🌀</span>
+      <span class="w-name">Black Hole</span>
+      <span class="w-key">2</span>
+    </button>
+    <button class="weapon-btn" data-weapon="laser">
+      <span class="w-icon">⚡</span>
+      <span class="w-name">Laser Blast</span>
+      <span class="w-key">3</span>
+    </button>
+    <button class="weapon-btn" data-weapon="tornado">
+      <span class="w-icon">🌪️</span>
+      <span class="w-name">Tornado</span>
+      <span class="w-key">4</span>
+    </button>
+    <button class="weapon-btn" data-weapon="shrink">
+      <span class="w-icon">🤏</span>
+      <span class="w-name">Shrink Ray</span>
+      <span class="w-key">5</span>
+    </button>
+    <button class="weapon-btn" data-weapon="giant">
+      <span class="w-icon">🦖</span>
+      <span class="w-name">Giant Ray</span>
+      <span class="w-key">6</span>
+    </button>
+    <button class="weapon-btn" data-weapon="grab">
+      <span class="w-icon">✋</span>
+      <span class="w-name">Grab/Throw</span>
+      <span class="w-key">7</span>
+    </button>
+    <button class="weapon-btn" data-weapon="bomb">
+      <span class="w-icon">💣</span>
+      <span class="w-name">Chain Bomb</span>
+      <span class="w-key">8</span>
+    </button>
+    <button class="weapon-btn" data-weapon="cannon">
+      <span class="w-icon">🔫</span>
+      <span class="w-name">Cannon</span>
+      <span class="w-key">9</span>
+    </button>
+    <button class="weapon-btn" data-weapon="flame">
+      <span class="w-icon">🔥</span>
+      <span class="w-name">Flame</span>
+      <span class="w-key">0</span>
+    </button>
+    <button class="weapon-btn" data-weapon="magnet">
+      <span class="w-icon">🧲</span>
+      <span class="w-name">Magnet</span>
+      <span class="w-key">W</span>
+    </button>
+    <button class="weapon-btn" data-weapon="freeze">
+      <span class="w-icon">❄️</span>
+      <span class="w-name">Freeze</span>
+      <span class="w-key">I</span>
+    </button>
+    <button class="weapon-btn" data-weapon="balloon">
+      <span class="w-icon">🎈</span>
+      <span class="w-name">Balloon</span>
+      <span class="w-key">B</span>
+    </button>
+    <button class="weapon-btn" data-weapon="clone">
+      <span class="w-icon">🪞</span>
+      <span class="w-name">Clone</span>
+      <span class="w-key">C</span>
+    </button>
+    <button class="weapon-btn" data-weapon="bowling">
+      <span class="w-icon">🎳</span>
+      <span class="w-name">Bowling</span>
+      <span class="w-key">V</span>
+    </button>
+    <button class="weapon-btn" id="btn-confetti">
+      <span class="w-icon">🎉</span>
+      <span class="w-name">Pinata</span>
+      <span class="w-key">P</span>
+    </button>
+    <button class="weapon-btn" id="btn-meteor">
+      <span class="w-icon">☄️</span>
+      <span class="w-name">Meteor</span>
+      <span class="w-key">Y</span>
+    </button>
+    <button class="weapon-btn" id="btn-fireworks">
+      <span class="w-icon">🎆</span>
+      <span class="w-name">Fireworks</span>
+      <span class="w-key">F</span>
+    </button>
+    <button class="weapon-btn" id="btn-drone">
+      <span class="w-icon">🛸</span>
+      <span class="w-name">Drone</span>
+      <span class="w-key">D</span>
+    </button>
+    <button class="weapon-btn" id="btn-quake">
+      <span class="w-icon">🌋</span>
+      <span class="w-name">Quake</span>
+      <span class="w-key">E</span>
+    </button>
+    <button class="weapon-btn" id="btn-storm">
+      <span class="w-icon">🌩️</span>
+      <span class="w-name">Storm</span>
+      <span class="w-key">L</span>
+    </button>
+    <button class="weapon-btn" id="btn-slowmo">
+      <span class="w-icon">⏱️</span>
+      <span class="w-name">Slow-Mo</span>
+      <span class="w-key">T</span>
+    </button>
+    <button class="weapon-btn" id="btn-music">
+      <span class="w-icon">🎵</span>
+      <span class="w-name">Music</span>
+      <span class="w-key">M</span>
+    </button>
+    <button class="weapon-btn" id="btn-antigrav">
+      <span class="w-icon">🪐</span>
+      <span class="w-name">Anti-Grav</span>
+      <span class="w-key">G</span>
+    </button>
+    <button class="weapon-btn" id="btn-mic">
+      <span class="w-icon">🎙️</span>
+      <span class="w-name">Scream</span>
+      <span class="w-key">MIC</span>
+    </button>
+  </footer>
+
+  <!-- Mic Meter -->
+  <div id="mic-indicator" class="hidden">
+    <span>🎙️ YELL TO BLAST!</span>
+    <div class="mic-bar-bg"><div id="mic-bar-fill"></div></div>
+  </div>
+
+  <!-- Calm Victory Toast -->
+  <div id="zen-banner" class="hidden">
+    <h2>😌 INNER PEACE ACHIEVED!</h2>
+    <p>All stress destroyed. Keep smashing or Reset Room anytime.</p>
+  </div>
+
+  <!-- Badges Modal -->
+  <div id="badges-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>🏆 Achievements</h2>
+        <button id="btn-close-badges" class="btn-secondary">✕</button>
+      </div>
+      <div id="badges-list" class="badges-list"></div>
+    </div>
+  </div>
+
+  <script type="module" src="game.js"></script>
+</body>
+</html>
